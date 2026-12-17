@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>True Cost-Per-Workout Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef0e9;
+    --surface:#fbfbf7;
+    --surface-2:#e4e7da;
+    --ink:#14160f;
+    --muted:#5b6052;
+    --line:#14160f;
+    --volt:#c6f135;
+    --volt-ink:#14160f;
+    --danger:#e8490f;
+    --poster:#14160f;
+    --poster-ink:#f4f6ec;
+    --poster-muted:#a9ae9c;
+    --shadow:8px 8px 0 #14160f;
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d0f0a;
+      --surface:#171a12;
+      --surface-2:#22261a;
+      --ink:#f0f2e6;
+      --muted:#a9ae9c;
+      --line:#3a3f2e;
+      --shadow:8px 8px 0 rgba(0,0,0,.55);
+      --poster:#1b1f13;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Archivo",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--danger);outline-offset:2px}
+
+  .wrap{max-width:1160px;margin:0 auto;padding:28px 20px 56px}
+
+  /* ---------- Hero ---------- */
+  .brand{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  }
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--danger);flex:none}
+  .brand .free{
+    background:var(--volt);color:var(--volt-ink);padding:3px 9px;border-radius:999px;
+    border:1.5px solid var(--line);letter-spacing:.1em;
+  }
+  h1{
+    font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;
+    font-size:clamp(42px,8.5vw,92px);line-height:.96;letter-spacing:.005em;
+    margin:18px 0 0;max-width:12ch;
+  }
+  h1 .hl{
+    background:var(--volt);color:var(--volt-ink);
+    padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  }
+  .lede{font-size:clamp(16px,2.4vw,20px);line-height:1.45;color:var(--muted);max-width:56ch;margin:18px 0 0;font-weight:500}
+  .lede strong{color:var(--ink)}
+
+  /* ---------- Layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;margin-top:36px;align-items:start}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:24px;
+  }
+  .card h2{
+    font-family:"Anton",sans-serif;font-weight:400;text-transform:uppercase;
+    font-size:24px;letter-spacing:.02em;margin:0 0 4px;
+  }
+  .card .sub{color:var(--muted);font-size:14px;line-height:1.45;margin:0 0 20px;font-weight:500}
+
+  /* presets */
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+  .preset{
+    min-height:40px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);
+    background:transparent;font-weight:700;font-size:13.5px;transition:background .15s,color .15s;
+  }
+  .preset:hover{background:var(--surface-2)}
+  .preset[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+  /* fields */
+  .field{margin-bottom:18px}
+  .field label,.field .label{
+    display:block;font-size:12.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:8px;
+  }
+  .field .hint{font-size:13px;color:var(--muted);font-weight:500;margin-top:6px;line-height:1.4}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:420px){.two{grid-template-columns:1fr 1fr;gap:10px}}
+
+  .money{position:relative}
+  .money .sym{
+    position:absolute;left:14px;top:50%;transform:translateY(-50%);
+    font-weight:800;font-size:17px;color:var(--muted);pointer-events:none;
+  }
+  .money input,.plain input{
+    width:100%;min-height:54px;padding:12px 14px 12px 34px;
+    border:2px solid var(--line);border-radius:12px;background:var(--bg);
+    font-size:19px;font-weight:800;font-family:"IBM Plex Mono",monospace;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  .plain input{padding-left:14px}
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+  .seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+  .seg button{
+    flex:1;min-height:44px;border:0;background:transparent;font-weight:800;font-size:14px;padding:8px 6px;
+  }
+  .seg button + button{border-left:2px solid var(--line)}
+  .seg button[aria-pressed="true"]{background:var(--volt);color:var(--volt-ink)}
+
+  .toprow{display:grid;grid-template-columns:110px 1fr;gap:14px;margin-bottom:18px}
+  select{
+    width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;
+    background:var(--bg);font-weight:800;padding:8px 10px;font-size:15px;
+  }
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{
+    min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);
+    background:transparent;font-weight:700;font-size:13px;font-family:"IBM Plex Mono",monospace;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+  /* sliders */
+  .slider-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .slider-val{
+    font-family:"Anton",sans-serif;font-size:34px;line-height:1;color:var(--ink);white-space:nowrap;
+  }
+  .slider-val small{font-family:"Archivo",sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  input[type="range"]{
+    -webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:2px 0 0;cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:var(--surface-2);border:2px solid var(--line)}
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:30px;height:30px;border-radius:50%;
+    background:var(--volt);border:3px solid var(--line);margin-top:-12px;
+  }
+  input[type="range"]::-moz-range-track{height:10px;border-radius:999px;background:var(--surface-2);border:2px solid var(--line)}
+  input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--volt);border:3px solid var(--line)}
+  .scale{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--muted);font-family:"IBM Plex Mono",monospace;margin-top:-4px}
+
+  /* ---------- Result poster ---------- */
+  .poster{
+    background:var(--poster);color:var(--poster-ink);
+    border:2px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:28px 26px 24px;position:relative;overflow:hidden;
+  }
+  .poster::after{
+    content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;
+    border:26px solid rgba(198,241,53,.16);pointer-events:none;
+  }
+  .poster .kicker{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--poster-muted);margin:0;
+  }
+  .big-cost{
+    font-family:"Anton",sans-serif;line-height:.95;margin:10px 0 0;
+    font-size:clamp(64px,13vw,118px);color:var(--volt);word-break:break-word;
+  }
+  .big-cost .per{font-size:.32em;color:var(--poster-ink);letter-spacing:.02em}
+  .poster .story{font-size:16.5px;line-height:1.5;font-weight:600;margin:14px 0 0;max-width:46ch;position:relative;z-index:1}
+  .poster .story .num{color:var(--volt);font-family:"IBM Plex Mono",monospace;font-weight:600}
+
+  .stamp{
+    display:inline-block;margin-top:20px;padding:8px 16px;border:3px solid var(--danger);
+    color:#ff7a45;border-radius:10px;transform:rotate(-2deg);
+    font-family:"Anton",sans-serif;text-transform:uppercase;font-size:clamp(19px,4.5vw,26px);letter-spacing:.04em;
+    position:relative;z-index:1;background:rgba(232,73,15,.08);
+  }
+  .stamp.good{border-color:var(--volt);color:var(--volt);background:rgba(198,241,53,.08)}
+  .verdict-why{color:var(--poster-muted);font-size:15px;line-height:1.55;font-weight:500;margin:14px 0 0;max-width:52ch;position:relative;z-index:1}
+  .verdict-why strong{color:var(--poster-ink)}
+
+  .stats{
+    display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(244,246,236,.18);
+    border:1.5px solid rgba(244,246,236,.18);border-radius:14px;overflow:hidden;margin-top:24px;position:relative;z-index:1;
+  }
+  .stat{background:var(--poster);padding:16px}
+  .stat .k{font-size:11px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--poster-muted);margin:0 0 6px}
+  .stat .v{font-family:"IBM Plex Mono",monospace;font-size:clamp(19px,4.6vw,25px);font-weight:600;margin:0;line-height:1.15}
+  .stat .v.bad{color:#ff7a45}
+  .stat .v.good{color:var(--volt)}
+  .stat .d{font-size:12.5px;color:var(--poster-muted);font-weight:500;margin:5px 0 0;line-height:1.4}
+
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+  .btn{
+    min-height:50px;padding:12px 20px;border-radius:999px;border:2px solid var(--volt);
+    background:var(--volt);color:var(--volt-ink);font-weight:800;font-size:15px;
+  }
+  .btn.ghost{background:transparent;color:var(--poster-ink);border-color:rgba(244,246,236,.45)}
+  .btn:active{transform:translateY(1px)}
+  .poster .credit{
+    margin:18px 0 0;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--poster-muted);position:relative;z-index:1;
+  }
+
+  /* ---------- What-if ---------- */
+  .whatif{margin-top:28px}
+  .bars{display:grid;gap:10px;margin-top:6px}
+  .bar-row{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;gap:12px}
+  @media (max-width:480px){.bar-row{grid-template-columns:74px 1fr 78px;gap:8px}}
+  .bar-row .bl{font-size:13px;font-weight:700;color:var(--muted);text-align:right}
+  .bar-row .bv{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:14.5px}
+  .track{height:26px;border:2px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
+  .fill{height:100%;background:var(--surface-2);transition:width .35s ease}
+  .bar-row.now .fill{background:var(--danger)}
+  .bar-row.now .bl{color:var(--ink)}
+  .bar-row .tag{
+    display:inline-block;background:var(--danger);color:#fff;font-size:10px;font-weight:800;
+    letter-spacing:.08em;padding:2px 7px;border-radius:999px;text-transform:uppercase;margin-left:6px;vertical-align:2px;
+  }
+  @media (prefers-reduced-motion:reduce){.fill{transition:none}html{scroll-behavior:auto}}
+
+  .method{color:var(--muted);font-size:13.5px;line-height:1.6;font-weight:500;max-width:72ch;margin:30px 0 0}
+  .method strong{color:var(--ink)}
+
+  /* sticky mobile bar */
+  .stickybar{display:none}
+  @media (max-width:880px){
+    .wrap{padding:22px 16px 120px}
+    .stickybar{
+      display:flex;align-items:center;justify-content:space-between;gap:14px;
+      position:fixed;left:12px;right:12px;z-index:20;
+      bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      background:var(--poster);color:var(--poster-ink);border:2px solid var(--line);
+      border-radius:16px;padding:12px 16px;box-shadow:0 10px 28px rgba(0,0,0,.35);
+      text-decoration:none;min-height:64px;
+    }
+    .stickybar .sb-k{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--poster-muted);display:block}
+    .stickybar .sb-v{font-family:"Anton",sans-serif;font-size:23px;color:var(--volt);line-height:1.1;display:block;white-space:nowrap}
+    .stickybar .sb-verdict{font-weight:800;font-size:13.5px;text-align:right;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+  }
+
+  .toast{
+    position:fixed;left:50%;transform:translate(-50%,16px);z-index:30;
+    bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--ink);color:var(--bg);font-weight:700;font-size:14.5px;
+    padding:13px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+    max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:880px){.toast{bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <p class="brand"><span class="dot" aria-hidden="true"></span> Biz Tech Journals <span class="free">Free calculator</span></p>
+  <h1>Your gym is hoping you <span class="hl">never come back.</span></h1>
+  <p class="lede">Gyms sell far more memberships than the floor could ever hold — because they know motivation fades faster than the contract. <strong>Enter what you pay and how often you actually go,</strong> and see what each workout really costs you.</p>
+
+  <div class="grid">
+
+    <!-- ===== Inputs ===== -->
+    <section class="card" aria-labelledby="inputs-h">
+      <h2 id="inputs-h">Your membership</h2>
+      <p class="sub">Be honest. Nobody sees this but you — the gym already knows.</p>
+
+      <div class="presets" role="group" aria-label="Example members">
+        <button type="button" class="preset" data-preset="ghost" aria-pressed="false">The ghost member</button>
+        <button type="button" class="preset" data-preset="january" aria-pressed="true">January optimist</button>
+        <button type="button" class="preset" data-preset="weekend" aria-pressed="false">Weekend warrior</button>
+        <button type="button" class="preset" data-preset="rat" aria-pressed="false">Gym rat</button>
+      </div>
+
+      <div class="toprow">
+        <div class="field" style="margin:0">
+          <label for="currency">Currency</label>
+          <select id="currency">
+            <option value="INR" selected>₹ INR</option>
+            <option value="USD">$ USD</option>
+            <option value="GBP">£ GBP</option>
+            <option value="EUR">€ EUR</option>
+            <option value="AED">AED</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <span class="label" id="billing-label">I pay</span>
+          <div class="seg" role="group" aria-labelledby="billing-label">
+            <button type="button" id="bill-monthly" aria-pressed="true">Monthly</button>
+            <button type="button" id="bill-upfront" aria-pressed="false">Upfront total</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fee" id="fee-label">Membership fee per month</label>
+        <div class="money"><span class="sym" data-sym>₹</span><input id="fee" type="number" inputmode="decimal" min="0" step="any" value="1500"></div>
+      </div>
+
+      <div class="two">
+        <div class="field">
+          <label for="joining">Joining fee</label>
+          <div class="money"><span class="sym" data-sym>₹</span><input id="joining" type="number" inputmode="decimal" min="0" step="any" value="0"></div>
+          <p class="hint">One-time. Put 0 if none.</p>
+        </div>
+        <div class="field">
+          <label for="duration">Duration (months)</label>
+          <div class="plain"><input id="duration" type="number" inputmode="numeric" min="1" max="60" step="1" value="12"></div>
+          <div class="chips" role="group" aria-label="Common durations">
+            <button type="button" class="chip" data-months="3" aria-pressed="false">3 mo</button>
+            <button type="button" class="chip" data-months="6" aria-pressed="false">6 mo</button>
+            <button type="button" class="chip" data-months="12" aria-pressed="true">12 mo</button>
+            <button type="button" class="chip" data-months="24" aria-pressed="false">24 mo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="slider-head">
+          <span class="label" style="margin:0" id="visits-label">Times you actually go</span>
+          <span class="slider-val"><span id="visits-val">2</span> <small>/ month</small></span>
+        </div>
+        <input id="visits" type="range" min="0" max="30" step="1" value="2" aria-labelledby="visits-label">
+        <div class="scale"><span>0 · never</span><span>8 · twice a week</span><span>30 · daily</span></div>
+        <p class="hint" id="visits-hint">That is about once every two weeks.</p>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <div class="slider-head">
+          <span class="label" style="margin:0" id="target-label">A workout is worth</span>
+          <span class="slider-val"><span data-sym>₹</span><span id="target-val">300</span> <small>to me</small></span>
+        </div>
+        <input id="target" type="range" min="50" max="1500" step="50" value="300" aria-labelledby="target-label">
+        <div class="scale"><span data-sym-prefix>₹50</span><span>What a single pay-per-visit session would cost you</span><span id="target-max">₹1,500</span></div>
+      </div>
+    </section>
+
+    <!-- ===== Result ===== -->
+    <div>
+      <section class="poster" id="result" aria-labelledby="result-h">
+        <p class="kicker" id="result-h">Your true cost</p>
+        <p class="big-cost"><span id="big-cost">₹750</span> <span class="per">/ workout</span></p>
+        <p class="story" id="story"></p>
+
+        <span class="stamp" id="stamp">Cancel or pause</span>
+        <p class="verdict-why" id="verdict-why"></p>
+
+        <div class="stats">
+          <div class="stat">
+            <p class="k">Total you pay</p>
+            <p class="v" id="stat-total">—</p>
+            <p class="d" id="stat-total-d"></p>
+          </div>
+          <div class="stat">
+            <p class="k">Total workouts</p>
+            <p class="v" id="stat-visits">—</p>
+            <p class="d" id="stat-visits-d"></p>
+          </div>
+          <div class="stat">
+            <p class="k" id="stat-waste-k">Paid above fair value</p>
+            <p class="v bad" id="stat-waste">—</p>
+            <p class="d" id="stat-waste-d"></p>
+          </div>
+          <div class="stat">
+            <p class="k">Break-even point</p>
+            <p class="v" id="stat-breakeven">—</p>
+            <p class="d" id="stat-breakeven-d"></p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn" id="copy-btn">Copy my result</button>
+          <button type="button" class="btn ghost" id="download-btn">Download share card</button>
+        </div>
+        <p class="credit">@biz_tech_journals · True cost-per-workout</p>
+      </section>
+
+      <section class="card whatif" aria-labelledby="whatif-h">
+        <h2 id="whatif-h">What showing up does</h2>
+        <p class="sub">Same membership, different you. Cost per workout at each attendance level:</p>
+        <div class="bars" id="bars"></div>
+      </section>
+    </div>
+  </div>
+
+  <p class="method"><strong>How this is worked out:</strong> total paid (membership + joining fee) divided by total workouts over the full term. “Paid above fair value” is what you pay beyond your own per-workout price for the sessions you actually use — the part of the contract the gym keeps for free. Break-even is the visits per month where your real cost drops to that fair price. If your attendance is seasonal, use your average month, not your best one.</p>
+</main>
+
+<a class="stickybar" href="#result" aria-label="Jump to your result">
+  <span><span class="sb-k">Your true cost</span><span class="sb-v" id="sb-cost">₹750 / workout</span></span>
+  <span class="sb-verdict" id="sb-verdict">Cancel or pause ↓</span>
+</a>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var CURRENCIES = {
+    INR:{sym:"₹", locale:"en-IN", target:{min:50,max:1500,step:50,val:300}},
+    USD:{sym:"$", locale:"en-US", target:{min:2,max:60,step:1,val:12}},
+    GBP:{sym:"£", locale:"en-GB", target:{min:2,max:50,step:1,val:10}},
+    EUR:{sym:"€", locale:"de-DE", target:{min:2,max:50,step:1,val:10}},
+    AED:{sym:"AED ", locale:"en-AE", target:{min:10,max:200,step:5,val:40}}
+  };
+
+  var state = { currency:"INR", billing:"monthly" };
+  var last = null; // last computed result, for copy/download
+
+  var feeEl=$("fee"), joiningEl=$("joining"), durationEl=$("duration"),
+      visitsEl=$("visits"), targetEl=$("target"), currencyEl=$("currency");
+
+  function num(el, fallback){
+    var v = parseFloat(el.value);
+    if (!isFinite(v) || v < 0) return fallback || 0;
+    return v;
+  }
+  function fmt(amount, opts){
+    var c = CURRENCIES[state.currency];
+    var rounded = Math.round(amount);
+    var s = rounded.toLocaleString(c.locale);
+    return c.sym + s;
+  }
+  function fmtExact(amount){
+    // keep paise/cents only when the number is small
+    if (amount > 0 && amount < 20 && Math.round(amount) !== amount){
+      var c = CURRENCIES[state.currency];
+      return c.sym + amount.toLocaleString(c.locale,{minimumFractionDigits:2,maximumFractionDigits:2});
+    }
+    return fmt(amount);
+  }
+  function plural(n, word){ return n + " " + word + (n === 1 ? "" : "s"); }
+
+  function visitsHint(v){
+    if (v === 0) return "Zero. The gym's favourite kind of member.";
+    if (v === 1) return "Once a month. An expensive monthly ritual.";
+    if (v === 2) return "That is about once every two weeks.";
+    if (v <= 4) return "Roughly once a week.";
+    if (v <= 7) return "Between once and twice a week.";
+    if (v <= 9) return "About twice a week. A real habit.";
+    if (v <= 13) return "Around three times a week. Solid.";
+    if (v <= 20) return "Four to five times a week. Serious.";
+    return "Nearly every day. The gym is losing money on you.";
+  }
+
+  function compute(){
+    var fee = num(feeEl), joining = num(joiningEl);
+    var duration = Math.max(1, Math.min(60, Math.round(num(durationEl, 12)) || 12));
+    var visits = Math.round(num(visitsEl));
+    var target = num(targetEl, 300) || 300;
+
+    var membershipTotal = state.billing === "monthly" ? fee * duration : fee;
+    var total = membershipTotal + joining;
+    var totalVisits = visits * duration;
+    var monthlyEffective = total / duration;
+    var costPer = totalVisits > 0 ? total / totalVisits : Infinity;
+    var breakEven = Math.max(1, Math.ceil(monthlyEffective / target));
+    var fairValue = totalVisits * target;
+    var wasted = Math.max(0, total - fairValue);
+    var saved = Math.max(0, fairValue - total);
+    var unusedMonths = monthlyEffective > 0 ? wasted / monthlyEffective : 0;
+
+    var verdict, stamp, why, good;
+    if (total <= 0){
+      verdict = "Free gym?"; stamp = "Free gym?"; good = true;
+      why = "Enter what you pay and this will tell you whether the membership earns its keep.";
+    } else if (visits === 0){
+      verdict = "Cancel or pause"; stamp = "Cancel or pause"; good = false;
+      why = "You are paying <strong>" + fmt(monthlyEffective) + " a month for zero workouts</strong>. Pause it today, or cancel and rejoin when you are actually going — the joining fee is cheaper than another unused term.";
+    } else {
+      var ratio = visits / breakEven;
+      if (ratio < 0.5){
+        verdict = "Cancel or pause"; stamp = "Cancel or pause"; good = false;
+        why = "At " + plural(visits,"visit") + " a month, pay-per-visit would cost you about <strong>" + fmt(visits*target) + " a month</strong> instead of " + fmt(monthlyEffective) + ". Cancel or pause, and only rejoin once you have hit <strong>" + plural(breakEven,"visit") + " a month</strong> two months running.";
+      } else if (ratio < 0.9){
+        verdict = "Downgrade"; stamp = "Downgrade"; good = false;
+        why = "You go enough to want access, but not enough for this plan. A cheaper tier, an off-peak plan, or pay-per-visit beats it until you reach <strong>" + plural(breakEven,"visit") + " a month</strong> — that is " + plural(breakEven-visits,"more visit") + " than now.";
+      } else if (ratio <= 1.2){
+        verdict = "Renew — just barely"; stamp = "Renew · just barely"; good = true;
+        why = "You are right at the line: <strong>" + plural(visits,"visit") + " a month</strong> against a break-even of " + breakEven + ". Renew only if this pace is your normal month, not your best one. One lazy month tips it back to the gym.";
+      } else {
+        verdict = "Renew — you beat the model"; stamp = "Renew · you win"; good = true;
+        why = "At <strong>" + plural(visits,"visit") + " a month</strong> you are well past the break-even of " + breakEven + ". This is the member the pricing model did not plan for. Renew, and negotiate — you are exactly who they want to keep.";
+      }
+    }
+
+    last = { fee:fee, joining:joining, duration:duration, visits:visits, target:target,
+             total:total, totalVisits:totalVisits, monthlyEffective:monthlyEffective,
+             costPer:costPer, breakEven:breakEven, wasted:wasted, saved:saved,
+             unusedMonths:unusedMonths, verdict:verdict, good:good };
+    render();
+  }
+
+  function render(){
+    var r = last;
+    $("visits-val").textContent = r.visits;
+    $("visits-hint").textContent = visitsHint(r.visits);
+    $("target-val").textContent = Math.round(r.target).toLocaleString(CURRENCIES[state.currency].locale);
+
+    var big = r.totalVisits > 0 ? fmtExact(r.costPer) : "∞";
+    $("big-cost").textContent = big;
+    $("sb-cost").textContent = (r.totalVisits > 0 ? big + " / workout" : "∞ / workout");
+    var shortVerdict = r.verdict.indexOf("Cancel") === 0 ? "Cancel / pause"
+      : r.verdict.indexOf("Downgrade") === 0 ? "Downgrade"
+      : r.verdict.indexOf("Renew") === 0 ? "Renew" : r.verdict;
+    $("sb-verdict").textContent = shortVerdict + " ↓";
+
+    var story;
+    if (r.totalVisits > 0){
+      story = "You pay <span class=\"num\">" + fmt(r.total) + "</span> over " + plural(r.duration,"month") +
+              " and show up <span class=\"num\">" + plural(r.totalVisits,"time") + "</span>. " +
+              "Every workout you actually do costs you <span class=\"num\">" + fmtExact(r.costPer) + "</span> — " +
+              (r.costPer > r.target
+                ? "that is <span class=\"num\">" + (r.costPer/r.target).toFixed(1) + "×</span> the " + fmt(r.target) + " you said a workout is worth."
+                : "below the " + fmt(r.target) + " you said a workout is worth. Nicely done.");
+    } else {
+      story = "You pay <span class=\"num\">" + fmt(r.total) + "</span> over " + plural(r.duration,"month") +
+              " and show up <span class=\"num\">0 times</span>. There is no cost per workout — there is just cost.";
+    }
+    $("story").innerHTML = story;
+
+    var stampEl = $("stamp");
+    stampEl.textContent = r.verdict;
+    stampEl.className = "stamp" + (r.good ? " good" : "");
+    $("verdict-why").innerHTML = verdictWhy(r);
+
+    $("stat-total").textContent = fmt(r.total);
+    $("stat-total-d").textContent = fmt(r.monthlyEffective) + " a month, all-in" +
+      (r.joining > 0 ? " (incl. " + fmt(r.joining) + " joining fee)" : "");
+    $("stat-visits").textContent = r.totalVisits.toLocaleString(CURRENCIES[state.currency].locale);
+    $("stat-visits-d").textContent = plural(r.visits,"visit") + " a month × " + plural(r.duration,"month");
+
+    if (r.saved > 0){
+      $("stat-waste-k").textContent = "Saved vs fair value";
+      var w = $("stat-waste"); w.textContent = fmt(r.saved); w.className = "v good";
+      $("stat-waste-d").textContent = "You get more workout value than you pay for.";
+    } else {
+      $("stat-waste-k").textContent = "Paid above fair value";
+      var w2 = $("stat-waste"); w2.textContent = fmt(r.wasted); w2.className = "v bad";
+      $("stat-waste-d").textContent = r.wasted > 0
+        ? "≈ " + r.unusedMonths.toFixed(1) + " months of membership value, unused."
+        : "Right at fair value.";
+    }
+
+    $("stat-breakeven").textContent = plural(r.breakEven,"visit") + "/mo";
+    $("stat-breakeven-d").textContent = r.visits >= r.breakEven
+      ? "You are already past it by " + plural(r.visits - r.breakEven,"visit") + " a month."
+      : "That is " + plural(r.breakEven - r.visits,"more visit") + " a month to reach " + fmt(r.target) + " per workout.";
+
+    renderBars(r);
+    syncChips(r.duration);
+  }
+
+  function verdictWhy(r){
+    // recompute the sentence (kept in one place with compute thresholds)
+    if (r.total <= 0) return "Enter what you pay and this will tell you whether the membership earns its keep.";
+    if (r.visits === 0)
+      return "You are paying <strong>" + fmt(r.monthlyEffective) + " a month for zero workouts</strong>. Pause it today, or cancel and rejoin when you are actually going — a fresh joining fee is cheaper than another unused term.";
+    var ratio = r.visits / r.breakEven;
+    if (ratio < 0.5)
+      return "At " + plural(r.visits,"visit") + " a month, pay-per-visit would cost about <strong>" + fmt(r.visits*r.target) + " a month</strong> instead of " + fmt(r.monthlyEffective) + ". Cancel or pause, and only rejoin once you have hit <strong>" + plural(r.breakEven,"visit") + " a month</strong> two months running.";
+    if (ratio < 0.9)
+      return "You go enough to want access, but not enough for this plan. A cheaper tier, an off-peak plan, or pay-per-visit beats it until you reach <strong>" + plural(r.breakEven,"visit") + " a month</strong> — " + plural(r.breakEven-r.visits,"more visit") + " than now.";
+    if (ratio <= 1.2)
+      return "You are right at the line: <strong>" + plural(r.visits,"visit") + " a month</strong> against a break-even of " + r.breakEven + ". Renew only if this pace is your normal month, not your best one. One lazy month tips it back to the gym.";
+    return "At <strong>" + plural(r.visits,"visit") + " a month</strong> you are well past the break-even of " + r.breakEven + ". You are the member the pricing model did not plan for. Renew — and negotiate, because you are exactly who they want to keep.";
+  }
+
+  function renderBars(r){
+    var levels = [1,2,4,8,12,20];
+    var costs = levels.map(function(v){ return r.total / (v * r.duration); });
+    var maxLog = Math.log(Math.max.apply(null, costs) + 1);
+    var minLog = Math.log(Math.min.apply(null, costs) + 1);
+    var html = "";
+    levels.forEach(function(v, i){
+      var c = costs[i];
+      var pct = maxLog === minLog ? 100 : 12 + 88 * (Math.log(c+1) - minLog) / (maxLog - minLog);
+      var now = (v === r.visits);
+      html += "<div class=\"bar-row" + (now ? " now" : "") + "\">" +
+        "<span class=\"bl\">" + v + "/month" + (now ? "<span class=\"tag\">You</span>" : "") + "</span>" +
+        "<span class=\"track\"><span class=\"fill\" style=\"display:block;width:" + pct.toFixed(1) + "%\"></span></span>" +
+        "<span class=\"bv\">" + fmtExact(c) + "</span></div>";
+    });
+    $("bars").innerHTML = html;
+  }
+
+  function syncChips(duration){
+    var chips = document.querySelectorAll("[data-months]");
+    for (var i=0;i<chips.length;i++){
+      chips[i].setAttribute("aria-pressed", String(parseInt(chips[i].getAttribute("data-months"),10) === duration));
+    }
+  }
+
+  function clearPresets(){
+    var btns = document.querySelectorAll("[data-preset]");
+    for (var i=0;i<btns.length;i++) btns[i].setAttribute("aria-pressed","false");
+  }
+
+  /* ---- controls ---- */
+  [feeEl, joiningEl, durationEl, visitsEl, targetEl].forEach(function(el){
+    el.addEventListener("input", function(){ clearPresets(); compute(); });
+  });
+
+  document.querySelectorAll("[data-months]").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      durationEl.value = chip.getAttribute("data-months");
+      clearPresets(); compute();
+    });
+  });
+
+  var PRESETS = {
+    ghost:   { fee:1500, joining:2000, duration:12, visits:0 },
+    january: { fee:1500, joining:0,    duration:12, visits:2 },
+    weekend: { fee:1500, joining:1000, duration:12, visits:8 },
+    rat:     { fee:2000, joining:0,    duration:12, visits:20 }
+  };
+  document.querySelectorAll("[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var p = PRESETS[btn.getAttribute("data-preset")];
+      if (!p) return;
+      setBilling("monthly", false);
+      feeEl.value = p.fee; joiningEl.value = p.joining;
+      durationEl.value = p.duration; visitsEl.value = p.visits;
+      clearPresets(); btn.setAttribute("aria-pressed","true");
+      compute();
+    });
+  });
+
+  function setBilling(mode, convert){
+    if (state.billing === mode && !convert) { /* still sync UI below */ }
+    if (convert && state.billing !== mode){
+      var duration = Math.max(1, Math.round(num(durationEl,12)) || 12);
+      var fee = num(feeEl);
+      feeEl.value = mode === "upfront" ? Math.round(fee * duration) : Math.round(fee / duration);
+    }
+    state.billing = mode;
+    $("bill-monthly").setAttribute("aria-pressed", String(mode === "monthly"));
+    $("bill-upfront").setAttribute("aria-pressed", String(mode === "upfront"));
+    $("fee-label").textContent = mode === "monthly" ? "Membership fee per month" : "Total membership fee (full term)";
+  }
+  $("bill-monthly").addEventListener("click", function(){ setBilling("monthly", true); clearPresets(); compute(); });
+  $("bill-upfront").addEventListener("click", function(){ setBilling("upfront", true); clearPresets(); compute(); });
+
+  currencyEl.addEventListener("change", function(){
+    state.currency = currencyEl.value;
+    var c = CURRENCIES[state.currency];
+    document.querySelectorAll("[data-sym]").forEach(function(el){ el.textContent = c.sym.trim(); });
+    document.querySelector("[data-sym-prefix]").textContent = c.sym.trim() + c.target.min;
+    targetEl.min = c.target.min; targetEl.max = c.target.max;
+    targetEl.step = c.target.step; targetEl.value = c.target.val;
+    $("target-max").textContent = c.sym + c.target.max.toLocaleString(c.locale);
+    compute();
+  });
+
+  /* ---- share actions ---- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+
+  function resultText(){
+    var r = last;
+    if (r.totalVisits > 0){
+      return "I paid " + fmt(r.total) + " for my gym over " + plural(r.duration,"month") +
+        " and went " + plural(r.totalVisits,"time") + ". My real cost: " + fmtExact(r.costPer) +
+        " per workout. Verdict: " + r.verdict + ". Work out yours — @biz_tech_journals";
+    }
+    return "I paid " + fmt(r.total) + " for my gym over " + plural(r.duration,"month") +
+      " and went 0 times. My gym's favourite member. Verdict: " + r.verdict + ". Work out yours — @biz_tech_journals";
+  }
+
+  $("copy-btn").addEventListener("click", function(){
+    var text = resultText();
+    function done(){ toast("Copied — paste it in the comments"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  $("download-btn").addEventListener("click", function(){
+    var r = last;
+    var W = 1080, H = 1350;
+    var canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    var volt = "#c6f135", ink = "#f4f6ec", muted = "#a9ae9c", danger = "#ff7a45";
+
+    ctx.fillStyle = "#14160f"; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle = "rgba(198,241,53,.25)"; ctx.lineWidth = 46;
+    ctx.beginPath(); ctx.arc(W-40, 60, 230, 0, Math.PI*2); ctx.stroke();
+
+    ctx.fillStyle = muted;
+    ctx.font = "600 30px 'IBM Plex Mono', monospace";
+    ctx.fillText("MY TRUE COST-PER-WORKOUT", 72, 130);
+
+    ctx.fillStyle = volt;
+    var big = r.totalVisits > 0 ? fmtExact(r.costPer) : "∞";
+    var size = 230;
+    ctx.font = size + "px Anton, sans-serif";
+    while (ctx.measureText(big).width > W - 144 && size > 60){
+      size -= 10; ctx.font = size + "px Anton, sans-serif";
+    }
+    ctx.fillText(big, 68, 130 + size + 30);
+    ctx.fillStyle = ink;
+    ctx.font = "64px Anton, sans-serif";
+    ctx.fillText("PER WORKOUT", 72, 130 + size + 130);
+
+    var y = 130 + size + 230;
+    ctx.font = "600 40px Archivo, sans-serif"; ctx.fillStyle = ink;
+    var lines = wrapText(ctx,
+      "I paid " + fmt(r.total) + " over " + plural(r.duration,"month") + " and showed up " +
+      plural(r.totalVisits,"time") + ".", W - 144);
+    lines.forEach(function(line){ ctx.fillText(line, 72, y); y += 54; });
+
+    y += 26;
+    ctx.save();
+    ctx.translate(72, y); ctx.rotate(-0.03);
+    ctx.font = "58px Anton, sans-serif";
+    var label = r.verdict.toUpperCase();
+    var tw = ctx.measureText(label).width;
+    ctx.strokeStyle = r.good ? volt : danger; ctx.lineWidth = 6;
+    roundRect(ctx, 0, -66, tw + 56, 96, 18); ctx.stroke();
+    ctx.fillStyle = r.good ? volt : danger;
+    ctx.fillText(label, 28, 0);
+    ctx.restore();
+
+    y += 110;
+    ctx.font = "600 34px 'IBM Plex Mono', monospace"; ctx.fillStyle = muted;
+    if (r.saved > 0){
+      ctx.fillText("Saved vs fair value: " + fmt(r.saved), 72, y); y += 52;
+    } else if (r.wasted > 0){
+      ctx.fillText("Paid above fair value: " + fmt(r.wasted), 72, y); y += 52;
+    }
+    ctx.fillText("Break-even: " + plural(r.breakEven,"visit") + "/month", 72, y);
+
+    ctx.fillStyle = muted;
+    ctx.font = "600 30px 'IBM Plex Mono', monospace";
+    ctx.fillText("@BIZ_TECH_JOURNALS", 72, H - 72);
+
+    canvas.toBlob(function(blob){
+      if (!blob){ toast("Could not create the image"); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "my-cost-per-workout.png";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      toast("Share card downloaded");
+    }, "image/png");
+  });
+
+  function wrapText(ctx, text, maxWidth){
+    var words = text.split(" "), lines = [], line = "";
+    words.forEach(function(word){
+      var test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > maxWidth && line){ lines.push(line); line = word; }
+      else line = test;
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r);
+    ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+  }
+
+  compute();
+})();
+</script>
+</body>
+</html>
